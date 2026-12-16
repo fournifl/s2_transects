@@ -1,0 +1,26 @@
+[project]
+name = "s2-transects"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "bokeh>=3.10.2",
+    "geopandas>=1.2.1",
+    "matplotlib>=3.11.2",
+    "pydantic>=2.14.4",
+    "pyogrio>=0.13.0",
+    "pyproj>=3.8.0",
+    "pyqt5>=5.15.11",
+    "pyyaml>=6.0.5",
+    "rasterio>=1.5.2",
+    "tqdm>=4.70.2",
+    "typer>=0.29.3",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.22,<0.9.0"]
+build-backend = "uv_build"
+
+[project.scripts]
+s2-transects = "s2_transects.cli.app:app"

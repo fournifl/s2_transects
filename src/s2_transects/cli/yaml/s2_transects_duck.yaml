@@ -1,0 +1,6 @@
+site: 'duck'
+data_dir: '/home/florent/Projects/GlobCoast/eodag_data/s2/duck/'
+transects_path: '/home/florent/Projects/GlobCoast/transects/geopackage/transects_duck.gpkg'
+step: 10 # sampling step along transects
+outdir: '/home/florent/Projects/GlobCoast/data_extract'
+
