@@ -7,6 +7,9 @@ extracted at the transect points. Click on the legend labels to toggle layers:
     - "Transects"             the transect lines
     - "Extracted RGB"         one dot per sample point, filled with its extracted RGB
                               (hidden at start; hover for transect_id, dist_m, band values)
+    - "Extracted <band>"      same dots coloured by the value of ONE band (viridis, 2-98 %
+                              percentile range given in the label; SCL uses class colours),
+                              one legend entry per band, hidden at start
 
 If the extraction is right, each dot should blend into the image underneath it
 (toggle the layer on and off to compare).
@@ -16,7 +19,7 @@ Usage
 python plot_s2_transects.py \
     --data-dir /path/to/eodag_data/investigation/duck/l2a/ \
     --samples duck_s2_transects.gpkg \
-    --out check.html [--date 2020-01-01] [--buffer 500]
+    --out check.html [--date 2020-01-01] [--buffer 500] [--bands B08,B11,SCL]
 
 Must sit in the same folder as extract_s2_transects.py (it reuses its product finder).
 Dependencies: bokeh geopandas pyogrio rasterio pyproj pandas numpy
@@ -28,8 +31,10 @@ import geopandas as gpd
 import numpy as np
 import rasterio
 from bokeh.layouts import column
-from bokeh.models import ColumnDataSource, HoverTool
+from bokeh.models import ColumnDataSource, HoverTool, LinearColorMapper
+from bokeh.palettes import Viridis256
 from bokeh.plotting import figure, output_file, save
+from bokeh.transform import linear_cmap
 from pyproj import Transformer
 from rasterio.windows import Window, from_bounds
 
@@ -37,6 +42,12 @@ from extraction import PRODUCT_RE, find_products
 
 VMAX = 0.3   # reflectance mapped to white
 GAMMA = 1.8  # display gamma (same for image and dots)
+BAND_ORDER = ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B8A",
+              "B09", "B11", "B12", "SCL", "AOT", "WVP"]
+# SCL classes 0..11 (no data, saturated, dark, cloud shadow, vegetation, not vegetated,
+# water, unclassified, cloud medium, cloud high, thin cirrus, snow)
+SCL_PALETTE = ["#000000", "#ff0000", "#2f2f2f", "#643200", "#00a000", "#ffe65a",
+               "#0000ff", "#808080", "#c0c0c0", "#ffffff", "#64c8ff", "#ff96ff"]
 
 
 def to_reflectance(arr, baseline):
@@ -91,14 +102,18 @@ def main():
     # ap.add_argument("--out", default="check_transects.html")
     # ap.add_argument("--date", default=None, help="YYYY-MM-DD (default: acquisition with most valid points)")
     # ap.add_argument("--buffer", type=float, default=500.0, help="margin around the transects (m)")
+    # ap.add_argument("--bands", default=None,
+    #                 help="comma-separated bands to add as toggleable layers (default: all in the file)")
     # args = ap.parse_args()
 
     f_gpkg = Path('/home/florent/Projects/GlobCoast/data_extract/s2_transects_duck.gpkg')
     data_dir = '/home/florent/Projects/GlobCoast/eodag_data/s2/duck/'
     buffer = 1
-    date= None
+    date = None
+    bands = None
     html_out = '/home/florent/Projects/GlobCoast/data_extract/s2_transects_duck.html'
     g = gpd.read_file(f_gpkg)
+    # g = gpd.read_file(args.samples, layer=args.layer)
     g["date"] = g["date"].astype("datetime64[ns]")
     for b in ("B02", "B03", "B04"):
         if b not in g.columns:
@@ -156,23 +171,50 @@ def main():
     ys = [grp.y.tolist() for _, grp in s.groupby("transect_id")]
     p.multi_line(xs, ys, line_color="yellow", line_width=1.5, legend_label="Transects")
 
-    src_pts = ColumnDataSource(dict(
-        x=s.x, y=s.y, color=s.color, transect_id=s.transect_id.astype(str),
-        dist_m=s.dist_m, B02=s.B02, B03=s.B03, B04=s.B04,
-        **({"SCL": s["SCL"]} if "SCL" in s.columns else {}),
-    ))
+    # one shared source: RGB colours + every band column (used by hover and band layers)
+    all_bands = [b for b in BAND_ORDER if b in s.columns]
+    band_layers = all_bands
+    if bands:
+        wanted = [b.strip() for b in bands.split(",")]
+        band_layers = [b for b in all_bands if b in wanted]
+    data = dict(x=s.x, y=s.y, color=s.color,
+                transect_id=s.transect_id.astype(str), dist_m=s.dist_m)
+    for b in all_bands:
+        data[b] = s[b]
+    src_pts = ColumnDataSource(data)
+
+    renderers = []
     pts = p.scatter("x", "y", source=src_pts, size=9, fill_color="color",
                     line_color="black", line_width=1, legend_label="Extracted RGB")
     pts.visible = False  # click the legend label to show
+    renderers.append(pts)
 
-    tooltips = [("transect", "@transect_id"), ("dist (m)", "@dist_m"),
-                ("B04 (R)", "@B04"), ("B03 (G)", "@B03"), ("B02 (B)", "@B02")]
-    if "SCL" in s.columns:
-        tooltips.append(("SCL", "@SCL"))
-    p.add_tools(HoverTool(renderers=[pts], tooltips=tooltips))
+    for b in band_layers:
+        v = s[b].to_numpy(dtype="float64")
+        if b == "SCL":
+            fill = {"field": "SCL", "transform": LinearColorMapper(
+                palette=SCL_PALETTE, low=0, high=11, nan_color="gray")}
+            label = "Extracted SCL (classes)"
+        else:
+            if not np.isfinite(v).any():
+                continue
+            lo, hi = np.nanpercentile(v, [2, 98])
+            if lo == hi:
+                lo, hi = np.nanmin(v), np.nanmax(v) + 1e-9
+            fill = linear_cmap(b, Viridis256, lo, hi, nan_color="gray")
+            label = f"Extracted {b} ({lo:.3g} - {hi:.3g})"
+        r = p.scatter("x", "y", source=src_pts, size=9, fill_color=fill,
+                      line_color="black", line_width=1, legend_label=label)
+        r.visible = False
+        renderers.append(r)
+
+    tooltips = [("transect", "@transect_id"), ("dist (m)", "@dist_m")]
+    tooltips += [(b, f"@{b}") for b in all_bands]
+    p.add_tools(HoverTool(renderers=renderers, tooltips=tooltips))
 
     p.legend.click_policy = "hide"
-    p.legend.location = "top_left"
+    p.legend.label_text_font_size = "9pt"
+    p.add_layout(p.legend[0], "right")
 
     output_file(html_out, title="Transect extraction check")
     save(column(p))
