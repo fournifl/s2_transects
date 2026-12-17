@@ -132,20 +132,13 @@ def run(data_dir: Path, transects_path: Path, step: int, site: str, outdir: Path
         raise SystemExit("No sample point fell inside any product.")
 
     # save
-    f_out = outdir / f's2_transects_{site}.gpkg'
+    f_out_gpkg = outdir / f's2_transects_{site}.gpkg'
+    f_out_parquet = outdir / f's2_transects_{site}.parquet'
     result = gpd.GeoDataFrame(pd.concat(chunks, ignore_index=True), crs=4326)
     result = result.sort_values(["transect_id", "date", "dist_m"]).reset_index(drop=True)
-    result.to_file(f_out, layer='s2_transects', driver="GPKG", engine="pyogrio")
-    print(f"Saved {len(result)} rows to {f_out} (layer 's2_transects')")
+    result.to_file(f_out_gpkg, layer='s2_transects', driver="GPKG", engine="pyogrio")
+    result.to_parquet(f_out_parquet)
+    print(f"Saved {len(result)} rows to {f_out_gpkg} (layer 's2_transects')")
 
-    '''
-    g = gpd.read_file(f_out)
-    # d0 = g["date"].iloc[0]
-    # s = g[(g.transect_id == g.transect_id.iloc[0]) & (g.date == d0)]
-    s = g[(g.transect_id == g.transect_id.iloc[0])]
-    plt.plot(s['dist_m'], s["B03"])
-    # s.plot(x="dist_m", y=["B02"])
-    plt.show()
-    '''
 
     return
