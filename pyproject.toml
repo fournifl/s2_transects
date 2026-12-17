@@ -8,6 +8,7 @@ dependencies = [
     "bokeh>=3.10.2",
     "geopandas>=1.2.1",
     "matplotlib>=3.11.2",
+    "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pyogrio>=0.13.0",
     "pyproj>=3.8.0",
