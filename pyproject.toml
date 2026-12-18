@@ -6,6 +6,8 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "bokeh>=3.10.2",
+    "boto3>=1.45.3",
+    "eodag>=4.12.1",
     "geopandas>=1.2.1",
     "matplotlib>=3.11.2",
     "pyarrow>=26.0.1",
