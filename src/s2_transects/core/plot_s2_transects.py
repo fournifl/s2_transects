@@ -95,23 +95,15 @@ def rgba_for_bokeh(rgb, alpha):
 
 
 def main():
-    # ap = argparse.ArgumentParser()
-    # ap.add_argument("--data-dir", required=True)
-    # ap.add_argument("--samples", required=True, help="gpkg written by extract_s2_transects.py")
-    # ap.add_argument("--layer", default="s2_transects")
-    # ap.add_argument("--out", default="check_transects.html")
-    # ap.add_argument("--date", default=None, help="YYYY-MM-DD (default: acquisition with most valid points)")
-    # ap.add_argument("--buffer", type=float, default=500.0, help="margin around the transects (m)")
-    # ap.add_argument("--bands", default=None,
-    #                 help="comma-separated bands to add as toggleable layers (default: all in the file)")
-    # args = ap.parse_args()
 
-    f_gpkg = Path('/home/florent/Projects/GlobCoast/data_extract/s2_transects_duck.gpkg')
-    data_dir = '/home/florent/Projects/GlobCoast/eodag_data/s2/duck/'
+    site = 'duck'
+    # site = 'hasaki'
+    f_gpkg = Path(f'/home/florent/Projects/GlobCoast/data_extract/s2_transects_{site}.gpkg')
+    data_dir = f'/home/florent/Projects/GlobCoast/eodag_data/s2/{site}/'
     buffer = 1
     date = None
     bands = None
-    html_out = '/home/florent/Projects/GlobCoast/data_extract/s2_transects_duck.html'
+    html_out = f'/home/florent/Projects/GlobCoast/data_extract/s2_transects_{site}.html'
     g = gpd.read_file(f_gpkg)
     # g = gpd.read_file(args.samples, layer=args.layer)
     g["date"] = g["date"].astype("datetime64[ns]")

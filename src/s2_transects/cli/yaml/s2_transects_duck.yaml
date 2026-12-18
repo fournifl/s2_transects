@@ -1,6 +1,13 @@
 site: 'duck'
-data_dir: '/home/florent/Projects/GlobCoast/eodag_data/s2/duck/'
-transects_path: '/home/florent/Projects/GlobCoast/transects/geopackage/transects_duck.gpkg'
-step: 10 # sampling step along transects
-outdir: '/home/florent/Projects/GlobCoast/data_extract'
-
+source: 'local' # choices=["local", "s3"]
+data_dir: '/data/workspaces/florent/Projects/Shoreliner_CNES/eodag_data/investigation/duck/l2a_all/'# [local] folder with the products downloaded by eodag
+transects_path: '/data/workspaces/florent/Projects/globcoast/transects/geopackage/transects_duck.gpkg'
+id_col: 'TR_ID' # transect id column of geodataframe transect
+step: 10 # sampling step along transects (m)
+outdir: '/data/workspaces/florent/Projects/globcoast/output/data_extract/'
+eodag_search:
+  start: ''
+  end: ''
+  tile: ''
+  provider: ''
+  collection: ""

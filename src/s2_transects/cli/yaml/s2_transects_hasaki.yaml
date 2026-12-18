@@ -1,0 +1,13 @@
+site: 'hasaki'
+source: 's3' # choices=["local", "s3"]
+data_dir: ''# [local] folder with the products downloaded by eodag
+transects_path: '/home/florent/Projects/GlobCoast/transects/geopackage/transects_hasaki.gpkg'
+id_col: 'TR_ID' # transect id column of geodataframe transect
+step: 10 # sampling step along transects (m)
+outdir: '/home/florent/Projects/GlobCoast/data_extract/'
+eodag_search:
+  start: '2026-12-04'
+  end: '2026-12-05'
+  tile: '54SVE'
+  provider: 'cop_dataspace_s3'
+  collection: "S2_MSI_L2A"
