@@ -2,10 +2,9 @@ import sys
 from pathlib import Path
 import traceback
 from typing import Annotated
-from datetime import datetime
+
 import yaml
 from pydantic import BaseModel
-
 import typer
 
 from s2_transects.cli import extract
@@ -14,18 +13,23 @@ from s2_transects.cli import extract
 app = typer.Typer(no_args_is_help=True)
 
 
-# class RefImg(BaseModel):
-#     fname: Path
-#     f_rois_fm: Path
-#     f_gcps: Path
+class EodagSearch(BaseModel):
+    start: str
+    end: str
+    tile: str
+    provider: str
+    collection: str
 
 
 class AppConfig(BaseModel):
     site: str
+    source: str
     data_dir: Path
     transects_path: Path
+    id_col: str
     step: int
     outdir: Path
+    eodag_search: EodagSearch
 
 
 def load_config(path: str) -> AppConfig:
